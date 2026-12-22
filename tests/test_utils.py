@@ -100,3 +100,17 @@ def test_localize_datetime_uses_zone_history(monkeypatch):
         monkeypatch.undo()
         time.tzset()
         gettz.cache_clear()
+
+
+@pytest.mark.parametrize('hour,minute,military,expected', [
+    (0, 0, True, '0:00'),
+    (0, 30, True, '0:30'),
+    (9, 45, True, '9:45'),
+    (18, 0, True, '18:00'),
+    (0, 0, False, '12:00am'),
+    (9, 45, False, '9:45am'),
+    (13, 5, False, '1:05pm'),
+])
+def test_agenda_time_fmt(hour, minute, military, expected):
+    dt = datetime(2026, 12, 23, hour, minute)
+    assert utils.agenda_time_fmt(dt, military) == expected

@@ -194,7 +194,11 @@ def days_since_epoch(dt):
 def agenda_time_fmt(dt, military):
     hour_min_fmt = '%H:%M' if military else '%I:%M'
     ampm = '' if military else dt.strftime('%p').lower()
-    return dt.strftime(hour_min_fmt).lstrip('0') + ampm
+    hour_min = dt.strftime(hour_min_fmt)
+    # Drop one leading zero only: lstrip('0') turned 00:00 into ':00'.
+    if hour_min.startswith('0'):
+        hour_min = hour_min[1:]
+    return hour_min + ampm
 
 
 def is_all_day(event):
