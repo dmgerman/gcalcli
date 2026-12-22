@@ -13,7 +13,7 @@ from typing import Any, Tuple
 
 import babel
 from dateutil.parser import parse as dateutil_parse
-from dateutil.tz import tzlocal
+from dateutil.tz import gettz, tzlocal
 from parsedatetime.parsedatetime import Calendar
 
 from . import auth, env
@@ -21,6 +21,18 @@ from . import auth, env
 locale.setlocale(locale.LC_ALL, '')
 fuzzy_date_parse = Calendar().parse
 fuzzy_datetime_parse = Calendar().parseDT
+
+
+def local_tz():
+    """Return the local time zone with its full transition history.
+
+    dateutil's tzlocal() models the zone as one standard and one DST
+    offset taken from the time module, so it returns wrong offsets for
+    zones whose rules changed (e.g. a switch to permanent DST).  gettz()
+    reads $TZ or /etc/localtime as a tzfile; fall back to tzlocal() if
+    neither can be loaded.
+    """
+    return gettz() or tzlocal()
 
 
 REMINDER_REGEX = r'^(\d+)([wdhm]?)(?:\s+(popup|email|sms))?$'
@@ -117,7 +129,7 @@ def get_time_from_str(when):
     """Convert a string to a time: first uses the dateutil parser, falls back
     on fuzzy matching with parsedatetime
     """
-    zero_oclock_today = datetime.now(tzlocal()).replace(
+    zero_oclock_today = datetime.now(local_tz()).replace(
         hour=0, minute=0, second=0, microsecond=0
     )
 
@@ -134,7 +146,7 @@ def get_time_from_str(when):
         struct, result = fuzzy_date_parse(when)
         if not result:
             raise ValueError('Date and time is invalid: %s' % (when))
-        event_time = datetime.fromtimestamp(time.mktime(struct), tzlocal())
+        event_time = datetime.fromtimestamp(time.mktime(struct), local_tz())
 
     return event_time
 
@@ -202,9 +214,9 @@ def localize_datetime(dt):
     if not hasattr(dt, 'tzinfo'):  # Why are we skipping these?
         return dt
     if dt.tzinfo is None:
-        return dt.replace(tzinfo=tzlocal())
+        return dt.replace(tzinfo=local_tz())
     else:
-        return dt.astimezone(tzlocal())
+        return dt.astimezone(local_tz())
 
 
 def launch_editor(path: str | os.PathLike):

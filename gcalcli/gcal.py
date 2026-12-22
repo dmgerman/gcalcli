@@ -19,7 +19,6 @@ from unicodedata import east_asian_width
 import googleapiclient.http
 from dateutil.parser import parse
 from dateutil.relativedelta import relativedelta
-from dateutil.tz import tzlocal
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 
@@ -50,7 +49,7 @@ PRINTER = Printer()
 class GoogleCalendarInterface:
     cache: Cache = {}
     all_cals: list[CalendarListEntry] = []
-    now = datetime.now(tzlocal())
+    now = datetime.now(utils.local_tz())
     agenda_length = 5
     conflicts_lookahead_days = 30
     max_retries = 5

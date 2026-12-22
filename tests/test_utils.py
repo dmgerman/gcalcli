@@ -1,7 +1,8 @@
+import time
 from datetime import datetime, timedelta
 
 import pytest
-from dateutil.tz import UTC, tzutc
+from dateutil.tz import UTC, gettz, tzutc
 
 from gcalcli import utils
 
@@ -81,3 +82,21 @@ def test_localize_datetime(PatchedGCalI):
     dt = datetime.now(tzutc())
     dt = utils.localize_datetime(dt)
     assert dt.tzinfo is not None
+
+
+def test_localize_datetime_uses_zone_history(monkeypatch):
+    # Moscow was UTC+4 from 2011 to Oct 2014 and has been UTC+3 since.
+    # tzlocal() only knows the offsets of the current year, so it would
+    # report +3 for a date in 2014.
+    monkeypatch.setenv('TZ', 'Europe/Moscow')
+    time.tzset()
+    gettz.cache_clear()
+    try:
+        dt = datetime(2014, 6, 1, 12, tzinfo=UTC)
+        assert utils.localize_datetime(dt).utcoffset() == timedelta(hours=4)
+        dt = datetime(2020, 6, 1, 12, tzinfo=UTC)
+        assert utils.localize_datetime(dt).utcoffset() == timedelta(hours=3)
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+        gettz.cache_clear()
